@@ -132,17 +132,15 @@ def main() -> None:
     bank = load_bank(bank_path)
     model_ids = [m["id"] for m in bank["models"]]
 
-    # 参考数据：把 gpt/claude 两份 jsonl 都读进来（与 rebuild_unified_bank 同口径）
+    # 参考数据：扫描全部 *_reference.jsonl（新族自动纳入，与 merge_candidate.py 同口径）
+    family_names = {"gpt": "GPT", "claude": "Claude", "glm": "GLM", "deepseek": "DeepSeek", "kimi": "Kimi"}
     rows = []
-    for family_id, (family_name, path) in {
-        "gpt": ("GPT", ROOT / "data" / "gpt_reference.jsonl"),
-        "claude": ("Claude", ROOT / "data" / "claude_reference.jsonl"),
-        "glm": ("GLM", ROOT / "data" / "glm_reference.jsonl"),
-        "deepseek": ("DeepSeek", ROOT / "data" / "deepseek_reference.jsonl"),
-        "kimi": ("Kimi", ROOT / "data" / "kimi_reference.jsonl"),
-    }.items():
-        if path.exists():
-            rows.extend({**row, "family_id": family_id, "family_name": family_name} for row in read_rows(path))
+    for path in sorted((ROOT / "data").glob("*_reference.jsonl")):
+        family_id = path.name[: -len("_reference.jsonl")]
+        rows.extend(
+            {**row, "family_id": family_id, "family_name": family_names.get(family_id, family_id)}
+            for row in read_rows(path)
+        )
     sources: dict[str, list] = {}
     for row in rows:
         sources.setdefault(row["source"], []).append(row)

@@ -149,11 +149,15 @@ def collect(base_url: str, api_key: str, api_model: str, temperature: float | No
 
 
 def load_existing_rows() -> list[dict]:
-    """现库参考数据，与 rebuild_unified_bank.py 同口径打族标签。"""
+    """现库参考数据：扫描全部 *_reference.jsonl（含新族），与 merge_candidate.py 同口径。"""
+    family_names = {"gpt": "GPT", "claude": "Claude", "glm": "GLM", "deepseek": "DeepSeek", "kimi": "Kimi"}
     rows = []
-    for family_id, (family_name, path) in REFERENCE_FILES.items():
-        if path.exists():
-            rows.extend({**row, "family_id": family_id, "family_name": family_name} for row in read_rows(path))
+    for path in sorted((ROOT / "data").glob("*_reference.jsonl")):
+        family_id = path.name[: -len("_reference.jsonl")]
+        rows.extend(
+            {**row, "family_id": family_id, "family_name": family_names.get(family_id, family_id)}
+            for row in read_rows(path)
+        )
     return rows
 
 

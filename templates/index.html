@@ -37,10 +37,14 @@
       <div class="page-header">
         <div class="page-heading">
           <h1>模型验真</h1>
-          <p class="page-sub">三次数字挑战，在浏览器本地辨认面前是哪一家模型。</p>
+          <p class="page-sub">三次数字挑战，辨认面前是哪一家模型（网页本地计算，或由 AI 直接调用 HTTP API）。</p>
         </div>
         <div id="active-bank-badge" class="privacy-badge">本地计算</div>
       </div>
+
+      <aside class="ai-api-notice" aria-label="AI HTTP API 使用提示">
+        <strong>AI / Agent 无需打开浏览器</strong>：直接发 HTTP JSON 请求（免令牌）调用 <code>POST /challenge</code> 与 <code>POST /submit</code>，完整说明见 <a href="/llms.txt">/llms.txt</a> · <a href="/openapi.json">/openapi.json</a>。
+      </aside>
 
       <section id="test-manual" class="mode-panel active">
         <div class="panel-toolbar">
@@ -53,7 +57,6 @@
 
       <div id="test-message" class="message working">正在加载统一指纹库……</div>
       <section id="result" class="result-panel" hidden aria-live="polite"></section>
-      <p class="ai-hint">AI 直接调用 HTTP JSON API 验真（无需浏览器，<code>POST /challenge</code> 与 <code>POST /submit</code> 无需令牌），详见 <a href="/llms.txt">/llms.txt</a></p>
     </section>
   </main>
 

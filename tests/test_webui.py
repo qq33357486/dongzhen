@@ -57,10 +57,15 @@ def test_home_is_minimal_sample_page(client):
     assert body.count("其精甚真，其中有信") == 1  # 旧短句不再独立出现（只随全联在场）
     assert 'class="tagline"' not in body  # 左上品牌旁的短句挂件已撤
     assert "吹尽狂沙始到金" not in body  # 旧诗句撤下
-    assert "无需浏览器" in body
+    assert "无需打开浏览器" in body
+    assert 'class="ai-api-notice"' in body
     assert 'href="/llms.txt"' in body
+    assert 'href="/openapi.json"' in body
     assert "POST /challenge" in body
     assert "POST /submit" in body
+    assert body.index('class="ai-api-notice"') < body.index('id="challenge-list"')
+    assert "在浏览器本地辨认" not in rendered
+    assert "网页本地计算，或由 AI 直接调用 HTTP API" in rendered
     assert 'rel="alternate" type="text/plain" href="/llms.txt"' in body
     assert 'rel="service-desc" type="application/json" href="/openapi.json"' in body
     assert "<noscript>" in body

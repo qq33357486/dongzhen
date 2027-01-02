@@ -22,10 +22,19 @@ from fastapi import Header, HTTPException
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
-# 鉴权豁免路径：健康检查 + 极简首页 + 给 AI 的说明书 + 首页渲染所需的公开静态资源
-# （/static/* 的 CSS/JS 与统一指纹库 JSON 不含敏感数据，页面要在未登录时能完整加载；
-#   旧版 /api/challenges、/api/analyze 已随全功能页下线，豁免面相应收缩）
-PUBLIC_PATHS = {"/health", "/", "/llms.txt", "/data/unified_bank.json"}
+# 鉴权豁免路径：健康检查 + 极简首页 + 给 AI 的说明书/发现入口 + 公开自助接口（/challenge、/submit）
+# + 首页渲染所需的公开静态资源（/static/* 的 CSS/JS 与统一指纹库 JSON 不含敏感数据）。
+# 付费/内部端点（/probe、/probe_batch、/history 等）仍严格受 DZ_API_TOKEN 保护。
+PUBLIC_PATHS = {
+    "/health",
+    "/",
+    "/llms.txt",
+    "/robots.txt",
+    "/openapi.json",
+    "/data/unified_bank.json",
+    "/challenge",
+    "/submit",
+}
 PUBLIC_PREFIXES = ("/static/",)
 
 

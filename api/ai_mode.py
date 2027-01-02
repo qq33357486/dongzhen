@@ -17,12 +17,11 @@ import logging
 import math
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from api.ai_instructions import AI_INSTRUCTIONS, USAGE_HINT
-from api.auth import require_token
 from api.config import VERDICT_RULES, challenge_secret
 from api.verdict import build_candidates, decide_verdict
 from fingerprint import analyze_global_outputs, generate_challenges, parse_numbers, render_challenge
@@ -134,7 +133,7 @@ def _decode_challenge_id(challenge_id: str) -> dict:
     return payload
 
 
-@router.post("/challenge", dependencies=[Depends(require_token)])
+@router.post("/challenge")
 def create_challenge(request: ChallengeRequest):
     """出题：生成 count 道整数挑战，(模板号, N) 编进自包含 challenge_id 返回；服务器零存储。"""
     raw = generate_challenges(request.count)
@@ -158,7 +157,7 @@ def create_challenge(request: ChallengeRequest):
     }
 
 
-@router.post("/submit", dependencies=[Depends(require_token)])
+@router.post("/submit")
 def submit_answers(request: SubmitRequest):
     """判卷：验签验过期 -> 重渲染题面 -> 解析数字 -> 归因 -> 按 VERDICT_RULES 给 verdict。
     target_model 只展示不参与判定；题目状态零存储，凭 challenge_id 即可判卷。

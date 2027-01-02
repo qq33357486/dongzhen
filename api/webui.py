@@ -16,24 +16,61 @@ AI 提示词内藏：模板里 <script type="text/markdown" id="ai-instructions"
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
-from api.ai_instructions import AI_INSTRUCTIONS
+from api.ai_instructions import AI_INSTRUCTIONS, PUBLIC_BASE_URL
 from api.config import BANK_PATH, TEMPLATES_DIR
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
+DISCOVERY_LINK_HEADER = (
+    '</llms.txt>; rel="alternate"; type="text/plain", '
+    '</openapi.json>; rel="service-desc"; type="application/json"'
+)
+HOME_HEADERS = {
+    "Link": DISCOVERY_LINK_HEADER,
+    "Vary": "Accept",
+}
+ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Allow: /\n"
+    "\n"
+    f"# AI API instructions: {PUBLIC_BASE_URL}/llms.txt\n"
+    f"# OpenAPI schema: {PUBLIC_BASE_URL}/openapi.json\n"
+)
+
+
+def _prefers_plain_text(accept: str) -> bool:
+    """Accept 显式偏好纯文本/Markdown（且未包含 text/html）时直接返回说明文本。"""
+    accept_lower = accept.lower()
+    if "text/html" in accept_lower:
+        return False
+    return "text/plain" in accept_lower or "text/markdown" in accept_lower
+
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    """主页 = 极简本地归因页；AI 提示词内藏在 ai-instructions 块（对人不可见）。"""
+    """主页 = 极简本地归因页；支持 Accept 内容协商与发现响应头。"""
+    if _prefers_plain_text(request.headers.get("accept", "")):
+        return PlainTextResponse(
+            AI_INSTRUCTIONS,
+            media_type="text/plain; charset=utf-8",
+            headers=HOME_HEADERS,
+        )
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={"ai_instructions": AI_INSTRUCTIONS},
+        headers=HOME_HEADERS,
     )
+
+
+@router.get("/robots.txt", response_class=PlainTextResponse)
+def robots_txt():
+    """爬虫与 AI 抓取入口：允许访问并指向 /llms.txt 与 /openapi.json。"""
+    return PlainTextResponse(ROBOTS_TXT, media_type="text/plain; charset=utf-8")
 
 
 @router.get("/data/unified_bank.json")

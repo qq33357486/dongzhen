@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#f6f3ea">
   <title>洞真</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23b23b28'/%3E%3Ctext x='32' y='45' font-family='Georgia,STSong,SimSun,serif' font-size='36' text-anchor='middle' fill='%23fdfbf5'%3E%E7%9C%9F%3C/text%3E%3C/svg%3E">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="AI API Instructions">
+  <link rel="service-desc" type="application/json" href="/openapi.json">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/repository-link.css">
 </head>
@@ -51,7 +53,7 @@
 
       <div id="test-message" class="message working">正在加载统一指纹库……</div>
       <section id="result" class="result-panel" hidden aria-live="polite"></section>
-      <p class="ai-hint">让AI访问本页可通过接口验真</p>
+      <p class="ai-hint">AI 直接调用 HTTP JSON API 验真（无需浏览器，<code>POST /challenge</code> 与 <code>POST /submit</code> 无需令牌），详见 <a href="/llms.txt">/llms.txt</a></p>
     </section>
   </main>
 
@@ -60,5 +62,8 @@
   <script type="text/markdown" id="ai-instructions">
 {{ ai_instructions | safe }}
   </script>
+  <noscript>
+    <pre>{{ ai_instructions }}</pre>
+  </noscript>
 </body>
 </html>

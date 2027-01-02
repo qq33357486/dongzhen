@@ -14,6 +14,12 @@ AI_INSTRUCTIONS = """\
 洞真（dongzhen）模型指纹探针 — AI 自助模式使用说明
 ================================================================
 
+【直接调用 HTTP JSON API — 不要打开浏览器，无需令牌】
+接口地址：https://dz.duojie.games
+- 不要打开浏览器渲染页面，直接发 HTTP JSON 请求即可。
+- POST /challenge 与 POST /submit 为公开自助接口，无需 Bearer token / Authorization 头。
+- 机器可读接口规范：https://dz.duojie.games/openapi.json
+
 【这是什么】
 洞真是模型指纹探针服务，只做两件事：出题（生成整数挑战）和判卷（把回答的
 数字分布与指纹库比对，归因出目标模型真身 / 是否降智）。
@@ -71,7 +77,7 @@ verdict 的判定规则不变（基于族与分支规则），但 verdict_reason
   签发 24 小时后过期（过期返回 404），被篡改返回 422。
 - 有效题（解析出的数字数达标）不足 1 时返回 422，无法归因。
 - target_model 只作展示，不参与判定；判定只看答案的数字分布。
-- 本服务可能启用鉴权：设置 DZ_API_TOKEN 后，请求需带 Authorization: Bearer <token>。
+- 公开自助接口：POST /challenge 与 POST /submit 无需 Authorization / Bearer token（仅 /probe、/probe_batch、/history 等内部接口受 DZ_API_TOKEN 保护）。
 - 本说明的纯文本版：GET /llms.txt
 """
 
@@ -84,3 +90,4 @@ USAGE_HINT = (
 )
 
 assert "</script" not in AI_INSTRUCTIONS.lower(), "AI_INSTRUCTIONS 会破坏内藏 <script> 块"
+assert "</noscript" not in AI_INSTRUCTIONS.lower(), "AI_INSTRUCTIONS 会破坏 <noscript> 块"

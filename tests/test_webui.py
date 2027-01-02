@@ -57,7 +57,13 @@ def test_home_is_minimal_sample_page(client):
     assert body.count("其精甚真，其中有信") == 1  # 旧短句不再独立出现（只随全联在场）
     assert 'class="tagline"' not in body  # 左上品牌旁的短句挂件已撤
     assert "吹尽狂沙始到金" not in body  # 旧诗句撤下
-    assert "让AI访问本页可通过接口验真" in body
+    assert "无需浏览器" in body
+    assert 'href="/llms.txt"' in body
+    assert "POST /challenge" in body
+    assert "POST /submit" in body
+    assert 'rel="alternate" type="text/plain" href="/llms.txt"' in body
+    assert 'rel="service-desc" type="application/json" href="/openapi.json"' in body
+    assert "<noscript>" in body
     # 样板三件套：加载态提示、三个按钮、结果展示区、本地计算徽标
     assert "正在加载指纹库" in body
     assert "三次挑战" in body
@@ -134,8 +140,48 @@ def test_llms_txt_explains_family_semantics(client):
     assert "AI 自助模式使用说明" in response.text
     assert "POST /challenge" in response.text and "POST /submit" in response.text
     assert "candidates" in response.text and "candidates_tied" in response.text
-    assert "Authorization: Bearer <token>" in response.text
+    assert "不要打开浏览器" in response.text
+    assert "无需 Bearer token" in response.text
     assert "不存" in response.text  # 无状态口径
+
+
+def test_home_discovery_headers_and_content_negotiation(client):
+    """GET / 返回 Link 与 Vary 发现响应头，并支持 Accept: text/plain|text/markdown 协商。"""
+    html_res = client.get("/")
+    assert html_res.status_code == 200
+    assert "text/html" in html_res.headers["content-type"]
+    link = html_res.headers.get("link", "")
+    assert '</llms.txt>; rel="alternate"; type="text/plain"' in link
+    assert '</openapi.json>; rel="service-desc"; type="application/json"' in link
+    assert "Accept" in html_res.headers.get("vary", "")
+
+    for accept in ("text/plain", "text/markdown", "text/plain, */*;q=0.8"):
+        res = client.get("/", headers={"Accept": accept})
+        assert res.status_code == 200
+        assert "text/plain" in res.headers["content-type"]
+        assert "POST /challenge" in res.text
+        assert "不要打开浏览器" in res.text
+        assert '</llms.txt>; rel="alternate"; type="text/plain"' in res.headers.get("link", "")
+        assert "Accept" in res.headers.get("vary", "")
+
+    # 含 text/html 时仍返回 HTML（普通浏览器默认行为）
+    browser_res = client.get(
+        "/",
+        headers={"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"},
+    )
+    assert browser_res.status_code == 200
+    assert "text/html" in browser_res.headers["content-type"]
+
+
+def test_robots_txt(client):
+    """/robots.txt 公开可读，允许抓取并指向 /llms.txt 与 /openapi.json。"""
+    res = client.get("/robots.txt")
+    assert res.status_code == 200
+    assert "text/plain" in res.headers["content-type"]
+    assert "User-agent: *" in res.text
+    assert "Allow: /" in res.text
+    assert "https://dz.duojie.games/llms.txt" in res.text
+    assert "https://dz.duojie.games/openapi.json" in res.text
 
 
 # ---- 极简页的数据来源 ----
@@ -148,7 +194,9 @@ def test_unified_bank_json_served_for_local_analysis(client):
     assert "application/json" in response.headers["content-type"]
     bank = response.json()
     assert bank["schema"] == "robust-number-fingerprint-bank"
-    assert len(bank["models"]) == 26
+    expected_models = json.loads(Path(config.BANK_PATH).read_text(encoding="utf-8"))["models"]
+    assert len(bank["models"]) == len(expected_models)
+    assert len(bank["models"]) >= 35
     # 页面 JS 按相对路径拉取：./data/unified_bank.json（首页挂在 / 下）
     assert 'fetch("./data/unified_bank.json"' in (
         (ROOT / "static" / "pages-app.js").read_text(encoding="utf-8")
@@ -183,19 +231,28 @@ def test_legacy_webui_endpoints_removed(client):
 
 
 def test_public_surface_exempt_from_auth(client, monkeypatch):
-    """设置 token 后：首页/llms.txt/静态资源/统一库 JSON 公开（页面要能完整加载）；
-    业务与外呼端点仍要 token；旧 webui 端点是没了（404）而不是豁免。"""
+    """设置 token 后：首页/发现入口/公开自助接口/静态资源/统一库 JSON 公开；
+    付费与内部端点仍要 token；旧 webui 端点是没了（404）而不是豁免。"""
     monkeypatch.setenv("DZ_API_TOKEN", "secret-token-0123456789abcdef")
     assert client.get("/").status_code == 200
     assert client.get("/llms.txt").status_code == 200
+    assert client.get("/robots.txt").status_code == 200
+    assert client.get("/openapi.json").status_code == 200
     assert client.get("/static/styles.css").status_code == 200
     assert client.get("/static/pages-app.js").status_code == 200
     assert client.get("/data/unified_bank.json").status_code == 200
-    # 业务/外呼端点仍要 token
+    # 公开自助接口（/challenge 与 /submit）无需 Bearer token 即可使用
+    challenge_res = client.post("/challenge", json={"count": 1})
+    assert challenge_res.status_code == 200
+    submit_res = client.post(
+        "/submit",
+        json={"challenge_id": "invalid", "answers": [{"index": 0, "text": "1"}]},
+    )
+    assert submit_res.status_code == 422  # 进入了业务验签，而非 401
+    # 付费/内部端点仍要 token
     assert client.post("/probe", json={}).status_code == 401
+    assert client.post("/probe_batch", json={}).status_code == 401
     assert client.get("/history").status_code == 401
-    assert client.post("/challenge", json={}).status_code == 401
-    assert client.post("/submit", json={}).status_code == 401
     # 旧 webui 端点已删除（鉴权中间件先于路由拦截，未豁免路径一律 401，
     # 无 token 时的 404 由 test_legacy_webui_endpoints_removed 证明）
     assert client.get("/api/challenges").status_code == 401

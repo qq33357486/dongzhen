@@ -254,20 +254,21 @@ def test_challenge_id_bound_to_secret(client, monkeypatch):
     assert "签名" in response.json()["detail"]
 
 
-def test_auth_enabled_rejects_missing_and_wrong_token(client, monkeypatch):
+def test_auth_enabled_allows_public_self_service(client, monkeypatch):
     test_client, _ = client
     monkeypatch.setenv("DZ_API_TOKEN", "secret-token-0123456789abcdef")
-    # 无 token -> 401
-    assert test_client.post("/challenge", json={"count": 1}).status_code == 401
-    assert test_client.post("/submit", json={"challenge_id": "x", "answers": [{"index": 0, "text": "1"}]}).status_code == 401
-    # 错 token -> 401
-    assert test_client.post(
-        "/challenge", json={"count": 1}, headers={"Authorization": "Bearer wrong"},
-    ).status_code == 401
-    # 对 token -> 放行
-    assert test_client.post(
-        "/challenge", json={"count": 1}, headers={"Authorization": "Bearer secret-token-0123456789abcdef"},
-    ).status_code == 200
+    # 公开自助接口：无 token 也能正常出题与交卷
+    challenge_res = test_client.post("/challenge", json={"count": 1})
+    assert challenge_res.status_code == 200
+    challenge_id = challenge_res.json()["challenge_id"]
+    submit_res = test_client.post(
+        "/submit",
+        json={"challenge_id": challenge_id, "answers": [{"index": 0, "text": load_reference_text("gpt-6-astra")}]},
+    )
+    assert submit_res.status_code == 200
+    # 付费/内部端点仍受 DZ_API_TOKEN 保护
+    assert test_client.post("/probe", json={}).status_code == 401
+    assert test_client.get("/history").status_code == 401
 
 
 def test_auth_disabled_open(client, monkeypatch):
@@ -291,7 +292,8 @@ def test_home_and_llms_txt(client):
     assert llms.status_code == 200
     assert "text/plain" in llms.headers["content-type"]
     assert "AI 自助模式使用说明" in llms.text
-    assert "Authorization: Bearer <token>" in llms.text
+    assert "不要打开浏览器" in llms.text
+    assert "无需 Bearer token" in llms.text
     assert "不存" in llms.text
     # 红线：说明里不放任何密钥
     assert "sk-" not in home.text

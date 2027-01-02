@@ -148,7 +148,9 @@ def test_health(client):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["bank"]["models"] == 26  # 统一库 26 模型（2026-11 新增 kimi-k3.1-pro）
+    expected_models = len(json.loads(config.BANK_PATH.read_text(encoding="utf-8"))["models"])
+    assert body["bank"]["models"] == expected_models
+    assert body["bank"]["models"] >= 35
     assert body["service"].startswith("洞真")
 
 

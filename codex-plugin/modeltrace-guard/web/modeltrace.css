@@ -221,6 +221,42 @@ body[data-bank-state="error"] .status-dot { background: var(--danger); animation
 }
 .privacy-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); }
 
+/* ---- 首屏 AI API 直连提示条 ---- */
+
+.ai-api-notice {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--seal);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.ai-api-notice strong { color: var(--ink); font-weight: 700; }
+.ai-api-notice code {
+  display: inline-block;
+  padding: 1px 6px;
+  color: var(--ink);
+  background: var(--paper-deep);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ai-api-notice a {
+  color: var(--seal-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ai-api-notice a:hover { color: var(--seal); }
+
 /* ---- 按钮：朱砂印章 = 主行动 ---- */
 
 .button {
@@ -442,23 +478,10 @@ td { font-variant-numeric: tabular-nums; }
 .result-guidance p { margin: 0; }
 .result-guidance p + p { margin-top: 4px; }
 
-/* ---- 页脚小字 ---- */
-
-.ai-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 30px 0 0;
-  color: var(--faint);
-  font-size: 11px;
-  letter-spacing: 1.5px;
-}
-.ai-hint::before, .ai-hint::after { content: ""; height: 1px; width: 38px; background: var(--line); }
-
 /* ---- 响应式 ---- */
 
 @media (max-width: 900px) {
+  .ai-api-notice { padding: 11px 14px; font-size: 13px; }
   .challenge-columns { grid-template-columns: 1fr; }
   .result-summary { grid-template-columns: 1fr 1fr; }
   .result-summary > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
